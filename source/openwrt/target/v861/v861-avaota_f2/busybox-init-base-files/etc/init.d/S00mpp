@@ -16,6 +16,7 @@ start() {
     insmod $MODULES_DIR/vin_io.ko
     [ -f $MODULES_DIR/actuator.ko ] && insmod $MODULES_DIR/actuator.ko
     [ -f $MODULES_DIR/dw9800_act.ko ] && insmod $MODULES_DIR/dw9800_act.ko
+    [ -f $MODULES_DIR/gc2093_mipi.ko ] && insmod $MODULES_DIR/gc2093_mipi.ko
     [ -f $MODULES_DIR/gc4663_mipi.ko ] && insmod $MODULES_DIR/gc4663_mipi.ko
     [ -f $MODULES_DIR/gc2083_mipi.ko ] && insmod $MODULES_DIR/gc2083_mipi.ko
     [ -f $MODULES_DIR/ov13850_mipi.ko ] && insmod $MODULES_DIR/ov13850_mipi.ko
@@ -40,6 +41,7 @@ stop() {
     [ -f $MODULES_DIR/mir3da.ko ] && rmmod $MODULES_DIR/mir3da.ko
     [ -f $MODULES_DIR/sunxi-ve.ko ] && rmmod $MODULES_DIR/sunxi-ve.ko
     rmmod $MODULES_DIR/vin_v4l2.ko
+    [ -f $MODULES_DIR/gc2093_mipi.ko ] && rmmod $MODULES_DIR/gc2093_mipi.ko
     [ -f $MODULES_DIR/gc4663_mipi.ko ] && rmmod $MODULES_DIR/gc4663_mipi.ko
     [ -f $MODULES_DIR/gc2083_mipi.ko ] && rmmod $MODULES_DIR/gc2083_mipi.ko
     [ -f $MODULES_DIR/gc2083_mipi_vc.ko ] && rmmod $MODULES_DIR/gc2083_mipi_vc.ko

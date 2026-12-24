@@ -1,0 +1,96 @@
+#!/bin/sh
+set -e
+g=/sys/kernel/config/usb_gadget/f2
+exec 9>/tmp/f2-uvc.lock
+case "$1" in
+ stop)
+    : >/tmp/f2-uvc.stop
+    for wait in 1 2 3 4 5; do
+        flock -n 9 && exit 0
+        killall f2-uvc 2>/dev/null || :
+        sleep 1
+    done
+    flock -n 9 || exit 1
+    exit 0 ;;
+ start)
+    flock -n 9 || exit 0
+    rm -f /tmp/f2-uvc.stop ;;
+ *) exit 2 ;;
+esac
+[ -d /sys/kernel/config/usb_gadget ] || mount -t configfs none /sys/kernel/config
+if [ ! -d "$g" ]; then
+    mkdir "$g"
+    cd "$g"
+    echo 0x1f3a > idVendor
+    echo 0x100d > idProduct
+    echo 0xef > bDeviceClass
+    echo 2 > bDeviceSubClass
+    echo 1 > bDeviceProtocol
+    mkdir strings/0x409
+    echo 'Avaota' > strings/0x409/manufacturer
+    echo 'Avaota F2 OV13850' > strings/0x409/product
+    mkdir functions/uvc.usb0
+    cd functions/uvc.usb0
+    [ ! -e control/strings ] || echo 'Avaota F2 OV13850' > control/strings
+    echo 512 > streaming_maxpacket
+    echo 1 > streaming_interval
+    # Frame indices follow creation order. Keep 720p as the default.
+    add_frame() {
+        mkdir -p "streaming/mjpeg/m/$1"
+        (
+            cd "streaming/mjpeg/m/$1"
+            echo "$2" > wWidth
+            echo "$3" > wHeight
+            echo 333333 > dwDefaultFrameInterval
+            echo 333333 > dwFrameInterval
+            echo 1000000 > dwMinBitRate
+            echo 30000000 > dwMaxBitRate
+            echo 524288 > dwMaxVideoFrameBufferSize
+        )
+    }
+    add_frame 720p 1280 720
+    add_frame 1080p 1920 1080
+    add_frame 1440p 2560 1440
+    cd "$g/functions/uvc.usb0"
+    mkdir streaming/header/h control/header/h
+    ln -s "$PWD/streaming/mjpeg/m" streaming/header/h/m
+    for speed in fs hs; do
+        ln -s "$PWD/streaming/header/h" streaming/class/$speed/h
+    done
+    ln -s "$PWD/control/header/h" control/class/fs/h
+    ln -s "$PWD/control/header/h" control/class/ss/h
+    cd "$g"
+    mkdir -p configs/c.1/strings/0x409
+    echo 500 > configs/c.1/MaxPower
+    echo 'UVC' > configs/c.1/strings/0x409/configuration
+    ln -s "$g/functions/uvc.usb0" configs/c.1/uvc.usb0
+    ls /sys/class/udc > UDC
+fi
+for node in /sys/class/video4linux/video*; do
+    [ -f "$node/function_name" ] || continue
+    [ "$(cat "$node/function_name")" = uvc.usb0 ] || continue
+    soft=/sys/class/udc/$(cat "$g/UDC")/soft_connect
+    (
+        # Avoid synchronous serial console traffic in the USB hot path.
+        level=$(cut -f1 /proc/sys/kernel/printk)
+        if [ "$level" -gt 4 ]; then
+            echo 4 >/proc/sys/kernel/printk
+            trap 'echo "$level" >/proc/sys/kernel/printk' EXIT
+        fi
+        ulimit -c 0
+        while [ ! -e /tmp/f2-uvc.stop ]; do
+            rc=0
+            /usr/bin/f2-uvc "/dev/${node##*/}" 9>&- >/tmp/f2-uvc.log 2>&1 || rc=$?
+            [ ! -e /tmp/f2-uvc.stop ] || break
+            echo "exit=$rc uptime=$(cat /proc/uptime)" >/tmp/f2-uvc.restart
+            mv -f /tmp/f2-uvc.log /tmp/f2-uvc.prev || :
+            # Discard the old host's streaming state after a process crash.
+            echo disconnect >"$soft" || :
+            sleep 1
+            echo connect >"$soft" || :
+        done
+    ) </dev/null >/dev/null 2>&1 &
+    exit 0
+done
+echo 'UVC output node not found' >&2
+exit 1

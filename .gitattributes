@@ -5,3 +5,6 @@ patches/** -text
 *.json text eol=lf
 test/*.conf text eol=lf
 SHA256SUMS text eol=lf
+test/** text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf

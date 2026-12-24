@@ -139,10 +139,10 @@
 
 &cluster0_opp_table {
 	opp@1368000000 {
-		status = "okay";
+		status = "disabled";
 	};
 	opp@1416000000 {
-		status = "okay";
+		status = "disabled";
 	};
 };
 
@@ -420,7 +420,7 @@
 	auto_print@54321 {
 		reg = <0x0 0x54321 0x0 0x0>;
 		device_type = "auto_print";
-		status = "disabled";
+		status = "okay";
 	};
 };
 
@@ -581,6 +581,7 @@
 
 &sdc0 {
 	bus-width = <4>;
+	cd-gpios = <&pio PF 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 	/*non-removable;*/
 	/*broken-cd;*/
 	/*cd-inverted*/
@@ -590,10 +591,15 @@
 	cd-used-24M;
 	cd-set-debounce = <0x1>;
 	cap-sd-highspeed;
+	sd-uhs-sdr50;
+	sd-uhs-ddr50;
+	sd-uhs-sdr104;
+	no-sdio;
 	no-mmc;
 	/* b2c-ecc-on; */
+	sunxi-power-save-mode;
 	/*sunxi-dis-signal-vol-sw;*/
-	max-frequency = <25000000>;
+	max-frequency = <150000000>;
 	ctl-spec-caps = <0x428>;
 	/*vmmc-supply = <&reg_cldo3>;*/
 	/*vqmmc33sw-supply = <&reg_cldo3>;*/
@@ -601,9 +607,6 @@
 	/*vqmmc18sw-supply = <&reg_aldo4>;*/
 	/*vdmmc18sw-supply = <&reg_aldo4>;*/
 	status = "okay";
-	broken-cd;
-	cap-sdio-irq;
-	no-1-8-v;
 };
 
 &sdc2 {
@@ -676,6 +679,7 @@
 };
 
 &udc {
+	aw,suspend_not_disconnect;
 	status = "okay";
 };
 
@@ -861,7 +865,7 @@
 	};
 
 	isp01:isp@58ffffc {
-		status = "okay";
+		status = "disabled";
 		delay_init = <0>;
 	};
 
@@ -894,7 +898,7 @@
 	};
 
 	scaler01:scaler@590fffc {
-		status = "okay";
+		status = "disabled";
 		delay_init = <0>;
 	};
 
@@ -1135,17 +1139,17 @@
 	};
 
 	vinc01:vinc@582fffc {
-		vinc1_csi_sel = <0>;
-		vinc1_mipi_sel = <0>;
+		vinc1_csi_sel = <1>;
+		vinc1_mipi_sel = <1>;
 		vinc1_isp_sel = <1>;
 		vinc1_isp_tx_ch = <0>;
 		vinc1_tdm_rx_sel = <1>;
 		vinc1_vipp_sel = <1>;
-		vinc1_rear_sensor_sel = <0>;
-		vinc1_front_sensor_sel = <0>;
+		vinc1_rear_sensor_sel = <1>;
+		vinc1_front_sensor_sel = <1>;
 		vinc1_sensor_list = <0>;
 		delay_init = <0>;
-		status = "okay";
+		status = "disabled";
 	};
 
 	vinc02:vinc@582fff8 {

@@ -1,309 +1,8 @@
-diff --git a/bsp/drivers/net/wireless/rtl8189fs/Makefile b/bsp/drivers/net/wireless/rtl8189fs/Makefile
---- a/bsp/drivers/net/wireless/rtl8189fs/Makefile
-+++ b/bsp/drivers/net/wireless/rtl8189fs/Makefile
-@@ -1,3 +1,5 @@
-+# Removable TF SDIO card supplies its own enable; inherit RISC-V Kbuild.
-+EXTRA_CFLAGS += -DCONFIG_LITTLE_ENDIAN -DCONFIG_IOCTL_CFG80211 -DRTW_USE_CFG80211_STA_EVENT
- EXTRA_CFLAGS += $(USER_EXTRA_CFLAGS)
- EXTRA_CFLAGS += -O1
- #EXTRA_CFLAGS += -O3
-@@ -70,8 +72,8 @@
- CONFIG_GSPI_HCI = n
- ########################## Features ###########################
- CONFIG_AP_MODE = y
--CONFIG_P2P = y
--CONFIG_MP_INCLUDED = y
-+CONFIG_P2P = n
-+CONFIG_MP_INCLUDED = n
- CONFIG_POWER_SAVING = n
- CONFIG_IPS_MODE = default
- CONFIG_LPS_MODE = default
-@@ -79,10 +81,10 @@
- CONFIG_HW_PWRP_DETECTION = n
- CONFIG_BT_COEXIST = n
- CONFIG_WAPI_SUPPORT = n
--CONFIG_EFUSE_CONFIG_FILE = y
-+CONFIG_EFUSE_CONFIG_FILE = n
- CONFIG_EXT_CLK = n
- CONFIG_TRAFFIC_PROTECT = n
--CONFIG_LOAD_PHY_PARA_FROM_FILE = y
-+CONFIG_LOAD_PHY_PARA_FROM_FILE = n
- CONFIG_TXPWR_BY_RATE = y
- CONFIG_TXPWR_BY_RATE_EN = y
- CONFIG_TXPWR_LIMIT = y
-@@ -136,7 +138,7 @@
- endif
- 
- ########################## Debug ###########################
--CONFIG_RTW_DEBUG = y
-+CONFIG_RTW_DEBUG = n
- # default log level is _DRV_INFO_ = 4,
- # please refer to "How_to_set_driver_debug_log_level.doc" to set the available level.
- CONFIG_RTW_LOG_LEVEL = 4
-@@ -213,7 +215,7 @@
- CONFIG_PLATFORM_MSTAR_TITANIA12 = n
- CONFIG_PLATFORM_MSTAR = n
- CONFIG_PLATFORM_SZEBOOK = n
--CONFIG_PLATFORM_ARM_SUNxI = y
-+CONFIG_PLATFORM_ARM_SUNxI = n
- CONFIG_PLATFORM_ARM_SUN6I = n
- CONFIG_PLATFORM_ARM_SUN7I = n
- CONFIG_PLATFORM_ARM_SUN8I_W3P1 = n
-diff --git a/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/ioctl_cfg80211.c b/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/ioctl_cfg80211.c
---- a/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/ioctl_cfg80211.c
-+++ b/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/ioctl_cfg80211.c
-@@ -200,8 +200,8 @@
- 
- #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0))
- 	if (started) {
--#if defined(CONFIG_MLD_KERNEL_PATCH)
--		cfg80211_ch_switch_started_notify(adapter->pnetdev, &chdef, 0, 0, false);
-+#if defined(CONFIG_MLD_KERNEL_PATCH) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
-+		cfg80211_ch_switch_started_notify(adapter->pnetdev, &chdef, 0, 0, false, 0);
- #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 11, 0))
- 
- 		/* --- cfg80211_ch_switch_started_notfiy() ---
-@@ -224,7 +224,7 @@
- 		goto exit;
- 
- #if (defined(CONFIG_MLD_KERNEL_PATCH) || (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 19, 2)))
--	cfg80211_ch_switch_notify(adapter->pnetdev, &chdef, 0);
-+	cfg80211_ch_switch_notify(adapter->pnetdev, &chdef, 0, 0);
- #else
- 	cfg80211_ch_switch_notify(adapter->pnetdev, &chdef);
- #endif
-@@ -902,7 +902,7 @@
- 		#endif
- 
- 		#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 12, 0)
--		#if defined(CONFIG_MLD_KERNEL_PATCH)
-+		#if defined(CONFIG_MLD_KERNEL_PATCH) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
- 		roam_info.links[0].bssid = cur_network->network.MacAddress;
- 		#else	
- 		roam_info.bssid = cur_network->network.MacAddress;
-@@ -1702,7 +1702,7 @@
- }
- 
- static int cfg80211_rtw_add_key(struct wiphy *wiphy, struct net_device *ndev
--#ifdef CONFIG_MLD_KERNEL_PATCH
-+#if defined(CONFIG_MLD_KERNEL_PATCH) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
- 	, int link_id
- #endif
- 	, u8 key_index
-@@ -1867,7 +1867,7 @@
- }
- 
- static int cfg80211_rtw_get_key(struct wiphy *wiphy, struct net_device *ndev
--#ifdef CONFIG_MLD_KERNEL_PATCH
-+#if defined(CONFIG_MLD_KERNEL_PATCH) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
- 	, int link_id
- #endif
- 	, u8 keyid
-@@ -2058,7 +2058,7 @@
- }
- 
- static int cfg80211_rtw_del_key(struct wiphy *wiphy, struct net_device *ndev
--#ifdef CONFIG_MLD_KERNEL_PATCH
-+#if defined(CONFIG_MLD_KERNEL_PATCH) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
- 	, int link_id
- #endif
- #if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) || defined(COMPAT_KERNEL_RELEASE)
-@@ -2081,7 +2081,7 @@
- }
- 
- static int cfg80211_rtw_set_default_key(struct wiphy *wiphy, struct net_device *ndev
--#ifdef CONFIG_MLD_KERNEL_PATCH
-+#if defined(CONFIG_MLD_KERNEL_PATCH) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
- 	, int link_id
- #endif
- 	, u8 key_index
-@@ -2132,7 +2132,7 @@
- 
- #if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 30))
- int cfg80211_rtw_set_default_mgmt_key(struct wiphy *wiphy, struct net_device *ndev
--#ifdef CONFIG_MLD_KERNEL_PATCH
-+#if defined(CONFIG_MLD_KERNEL_PATCH) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
- 	, int link_id
- #endif
- 	, u8 key_index)
-@@ -10900,7 +10900,7 @@
- 
- 	#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 11, 0)) || defined(COMPAT_KERNEL_RELEASE)
- 	#if (defined(CONFIG_MLD_KERNEL_PATCH) || (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 19, 2)))
--	if (wdev->valid_links && wdev->links[0].client.current_bss)
-+	if (wdev->links[0].client.current_bss)
- 	#else
- 	if (wdev->current_bss)
- 	#endif
-diff --git a/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/os_intfs.c b/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/os_intfs.c
---- a/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/os_intfs.c
-+++ b/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/os_intfs.c
-@@ -1809,7 +1809,7 @@
- 	}
- 
- 	_rtw_memcpy(adapter_mac_addr(padapter), sa->sa_data, ETH_ALEN); /* set mac addr to adapter */
--	_rtw_memcpy(pnetdev->dev_addr, sa->sa_data, ETH_ALEN); /* set mac addr to net_device */
-+	eth_hw_addr_set(pnetdev, sa->sa_data); /* set mac addr to net_device */
- 
- 	rtw_hal_set_hw_macaddr(padapter, sa->sa_data);
- 
-@@ -2316,7 +2316,7 @@
- 	u8 rtnl_lock_needed = rtw_rtnl_lock_needed(dvobj);
- 
- #ifdef CONFIG_RTW_NAPI
--	netif_napi_add(ndev, &adapter->napi, rtw_recv_napi_poll, RTL_NAPI_WEIGHT);
-+	netif_napi_add_weight(ndev, &adapter->napi, rtw_recv_napi_poll, RTL_NAPI_WEIGHT);
- #endif /* CONFIG_RTW_NAPI */
- 
- #if defined(CONFIG_IOCTL_CFG80211)
-@@ -2336,7 +2336,7 @@
- 	/* alloc netdev name */
- 	rtw_init_netdev_name(ndev, name);
- 
--	_rtw_memcpy(ndev->dev_addr, adapter_mac_addr(adapter), ETH_ALEN);
-+	eth_hw_addr_set(ndev, adapter_mac_addr(adapter));
- 
- 	/* Tell the network stack we exist */
- 
-@@ -3448,7 +3448,7 @@
- 		rtw_mbid_camid_alloc(padapter, adapter_mac_addr(padapter));
- #endif
- 		rtw_init_wifidirect_addrs(padapter, adapter_mac_addr(padapter), adapter_mac_addr(padapter));
--		_rtw_memcpy(pnetdev->dev_addr, adapter_mac_addr(padapter), ETH_ALEN);
-+		eth_hw_addr_set(pnetdev, adapter_mac_addr(padapter));
- 	}
- #endif /*CONFIG_PLATFORM_INTEL_BYT*/
- 
-@@ -4206,7 +4206,7 @@
- 		rtw_mbid_camid_alloc(padapter, adapter_mac_addr(padapter));
- #endif
- 		rtw_init_wifidirect_addrs(padapter, adapter_mac_addr(padapter), adapter_mac_addr(padapter));
--		_rtw_memcpy(pnetdev->dev_addr, adapter_mac_addr(padapter), ETH_ALEN);
-+		eth_hw_addr_set(pnetdev, adapter_mac_addr(padapter));
- #endif /* CONFIG_PLATFORM_INTEL_BYT */
- 
- 		rtw_clr_surprise_removed(padapter);
-diff --git a/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/rtw_proc.c b/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/rtw_proc.c
---- a/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/rtw_proc.c
-+++ b/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/rtw_proc.c
-@@ -35,7 +35,7 @@
- #endif
- 
- #if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 10, 0))
--#define PDE_DATA(inode) PDE((inode))->data
-+#define pde_data(inode) PDE((inode))->data
- #define proc_get_parent_data(inode) PDE((inode))->parent->data
- #endif
- 
-@@ -304,7 +304,7 @@
- static int rtw_drv_proc_open(struct inode *inode, struct file *file)
- {
- 	/* struct net_device *dev = proc_get_parent_data(inode); */
--	ssize_t index = (ssize_t)PDE_DATA(inode);
-+	ssize_t index = (ssize_t)pde_data(inode);
- 	const struct rtw_proc_hdl *hdl = drv_proc_hdls + index;
- 	void *private = NULL;
- 
-@@ -330,7 +330,7 @@
- 
- static ssize_t rtw_drv_proc_write(struct file *file, const char __user *buffer, size_t count, loff_t *pos)
- {
--	ssize_t index = (ssize_t)PDE_DATA(file_inode(file));
-+	ssize_t index = (ssize_t)pde_data(file_inode(file));
- 	const struct rtw_proc_hdl *hdl = drv_proc_hdls + index;
- 	ssize_t (*write)(struct file *, const char __user *, size_t, loff_t *, void *) = hdl->write;
- 
-@@ -5867,7 +5867,7 @@
- 
- static int rtw_adapter_proc_open(struct inode *inode, struct file *file)
- {
--	ssize_t index = (ssize_t)PDE_DATA(inode);
-+	ssize_t index = (ssize_t)pde_data(inode);
- 	const struct rtw_proc_hdl *hdl = adapter_proc_hdls + index;
- 	void *private = proc_get_parent_data(inode);
- 
-@@ -5893,7 +5893,7 @@
- 
- static ssize_t rtw_adapter_proc_write(struct file *file, const char __user *buffer, size_t count, loff_t *pos)
- {
--	ssize_t index = (ssize_t)PDE_DATA(file_inode(file));
-+	ssize_t index = (ssize_t)pde_data(file_inode(file));
- 	const struct rtw_proc_hdl *hdl = adapter_proc_hdls + index;
- 	ssize_t (*write)(struct file *, const char __user *, size_t, loff_t *, void *) = hdl->write;
- 
-@@ -6056,7 +6056,7 @@
- 
- static int rtw_odm_proc_open(struct inode *inode, struct file *file)
- {
--	ssize_t index = (ssize_t)PDE_DATA(inode);
-+	ssize_t index = (ssize_t)pde_data(inode);
- 	const struct rtw_proc_hdl *hdl = odm_proc_hdls + index;
- 	void *private = proc_get_parent_data(inode);
- 
-@@ -6082,7 +6082,7 @@
- 
- static ssize_t rtw_odm_proc_write(struct file *file, const char __user *buffer, size_t count, loff_t *pos)
- {
--	ssize_t index = (ssize_t)PDE_DATA(file_inode(file));
-+	ssize_t index = (ssize_t)pde_data(file_inode(file));
- 	const struct rtw_proc_hdl *hdl = odm_proc_hdls + index;
- 	ssize_t (*write)(struct file *, const char __user *, size_t, loff_t *, void *) = hdl->write;
- 
-@@ -6221,7 +6221,7 @@
- 
- static int rtw_mcc_proc_open(struct inode *inode, struct file *file)
- {
--	ssize_t index = (ssize_t)PDE_DATA(inode);
-+	ssize_t index = (ssize_t)pde_data(inode);
- 	const struct rtw_proc_hdl *hdl = mcc_proc_hdls + index;
- 	void *private = proc_get_parent_data(inode);
- 
-@@ -6247,7 +6247,7 @@
- 
- static ssize_t rtw_mcc_proc_write(struct file *file, const char __user *buffer, size_t count, loff_t *pos)
- {
--	ssize_t index = (ssize_t)PDE_DATA(file_inode(file));
-+	ssize_t index = (ssize_t)pde_data(file_inode(file));
- 	const struct rtw_proc_hdl *hdl = mcc_proc_hdls + index;
- 	ssize_t (*write)(struct file *, const char __user *, size_t, loff_t *, void *) = hdl->write;
- 
-diff --git a/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/wifi_regd.c b/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/wifi_regd.c
---- a/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/wifi_regd.c
-+++ b/bsp/drivers/net/wireless/rtl8189fs/os_dep/linux/wifi_regd.c
-@@ -1274,7 +1274,7 @@
- 	wiphy->regulatory_flags &= ~REGULATORY_DISABLE_BEACON_HINTS;
- #endif
- 
--#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0))
-+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) && (LINUX_VERSION_CODE < KERNEL_VERSION(6, 1, 0))
- 	wiphy->regulatory_flags |= REGULATORY_IGNORE_STALE_KICKOFF;
- #endif
- 
-diff --git a/bsp/drivers/net/wireless/rtl8189fs/os_dep/osdep_service.c b/bsp/drivers/net/wireless/rtl8189fs/os_dep/osdep_service.c
---- a/bsp/drivers/net/wireless/rtl8189fs/os_dep/osdep_service.c
-+++ b/bsp/drivers/net/wireless/rtl8189fs/os_dep/osdep_service.c
-@@ -1505,7 +1505,7 @@
- inline void thread_exit(_completion *comp)
- {
- #ifdef PLATFORM_LINUX
--	complete_and_exit(comp, 0);
-+	kthread_complete_and_exit(comp, 0);
- #endif
- 
- #ifdef PLATFORM_FREEBSD
-@@ -3200,7 +3200,7 @@
- {
- #ifdef PLATFORM_LINUX
- #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 8, 0))
--	return prandom_u32();
-+	return get_random_u32();
- #elif (LINUX_VERSION_CODE <= KERNEL_VERSION(2, 6, 18))
- 	u32 random_int;
- 	get_random_bytes(&random_int , 4);
 diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/modules/sensor/ov13850_mipi.c
+index d59112a..a552e5c 100644
 --- a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c
 +++ b/bsp/drivers/vin/modules/sensor/ov13850_mipi.c
-@@ -31,7 +31,7 @@
+@@ -31,7 +31,7 @@ MODULE_DESCRIPTION("A low-level driver for ov13850 R2A sensors");
  MODULE_LICENSE("GPL");
  
  #define MCLK              (24*1000*1000)
@@ -312,7 +11,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  
  /*
   * Our nominal (default) frame rate.
-@@ -40,22 +40,25 @@
+@@ -40,22 +40,25 @@ int ov13850_sensor_vts;
  #define SENSOR_FRAME_RATE 30
  
  /*
@@ -331,10 +30,10 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  
  static struct regval_list sensor_default_regs[] = {
  	{0x0100, 0x00},
-+	{0x0102, 0x01},
- 	{0x0103, 0x01},
--	{0x0102, 0x01},
+-	{0x0103, 0x01},
+ 	{0x0102, 0x01},
 -	{0x0300, 0x01},
++	{0x0103, 0x01},
 +	{REG_DLY, 5},
 +	{0x0300, 0x00},
  	{0x0301, 0x00},
@@ -343,7 +42,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	{0x0303, 0x00},
  	{0x030a, 0x00},
  	{0x300f, 0x11},
-@@ -67,16 +70,18 @@
+@@ -67,16 +70,18 @@ static struct regval_list sensor_default_regs[] = {
  	{0x301f, 0x03},
  	{0x3106, 0x00},
  	{0x3210, 0x47},
@@ -367,7 +66,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	{0x351a, 0x00},
  	{0x351b, 0x10},
  	{0x351c, 0x00},
-@@ -96,7 +101,7 @@
+@@ -96,7 +101,7 @@ static struct regval_list sensor_default_regs[] = {
  	{0x3609, 0x40},
  	{0x360a, 0x30},
  	{0x360b, 0x91},
@@ -376,7 +75,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	{0x360f, 0x02},
  	{0x3611, 0x10},
  	{0x3612, 0x27},
-@@ -133,7 +138,7 @@
+@@ -133,7 +138,7 @@ static struct regval_list sensor_default_regs[] = {
  	{0x3710, 0x28},
  	{0x3716, 0x03},
  	{0x3718, 0x10},
@@ -385,7 +84,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	{0x371a, 0x08},
  	{0x371c, 0xfc},
  	{0x3748, 0x00},
-@@ -163,18 +168,18 @@
+@@ -163,18 +168,18 @@ static struct regval_list sensor_default_regs[] = {
  	{0x3809, 0x40},
  	{0x380a, 0x06},
  	{0x380b, 0x20},
@@ -410,7 +109,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	{0x3823, 0x00},
  	{0x3826, 0x00},
  	{0x3827, 0x02},
-@@ -184,10 +189,12 @@
+@@ -184,10 +189,12 @@ static struct regval_list sensor_default_regs[] = {
  	{0x3837, 0x02},
  	{0x4000, 0xf1},
  	{0x4001, 0x00},
@@ -424,7 +123,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	{0x401c, 0x00},
  	{0x401d, 0x00},
  	{0x4020, 0x00},
-@@ -219,7 +226,7 @@
+@@ -219,7 +226,7 @@ static struct regval_list sensor_default_regs[] = {
  	{0x4602, 0x22},
  	{0x4603, 0x01},
  	{0x4800, 0x24},
@@ -433,7 +132,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	{0x4d00, 0x04},
  	{0x4d01, 0x42},
  	{0x4d02, 0xd1},
-@@ -228,7 +235,7 @@
+@@ -228,7 +235,7 @@ static struct regval_list sensor_default_regs[] = {
  	{0x4d05, 0x65},
  	{0x4d0b, 0x00},
  	{0x5000, 0x0e},
@@ -442,29 +141,27 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	{0x5002, 0x07},
  	{0x5013, 0x40},
  	{0x501c, 0x00},
-@@ -240,7 +247,6 @@
- 	{0x536e, 0x67},
+@@ -241,7 +248,6 @@ static struct regval_list sensor_default_regs[] = {
  	{0x536f, 0x01},
  	{0x5370, 0x4c},
--	{0x5400, 0x00},
  	{0x5400, 0x00},
+-	{0x5400, 0x00},
  	{0x5401, 0x61},
  	{0x5402, 0x00},
-@@ -258,242 +264,373 @@
+ 	{0x5403, 0x00},
+@@ -258,242 +264,373 @@ static struct regval_list sensor_default_regs[] = {
  	{0x5b09, 0x02},
  	{0x5e00, 0x00},
  	{0x5e10, 0x1c},
--};
--
++	{0x0102, 0x01},
+ };
+ 
 -static struct regval_list sensor_2112x1568_30fps_regs[] = {
 -	{0x0100, 0x00},
 -	{0x0300, 0x01},
 -	{0x0302, 0x28},
 -	{0x0303, 0x00},
 -	{0x3612, 0x27},
-+	{0x0102, 0x01},
-+};
-+
 +static struct regval_list sensor_2560x1440_30fps_regs[] = {
 +	{0x3611, 0x10},
 +	/* Lower VCO before reducing its divider: SCLK never exceeds 126 MHz. */
@@ -473,13 +170,8 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 -	{0x3702, 0x40},
 -	{0x370a, 0x27},
 -	{0x3718, 0x1c},
-+	{REG_DLY, 5},
-+	{0x3612, 0x23},
-+	{REG_DLY, 5},
-+	{0x3613, 0x33},
-+	{0x370a, 0x24},
- 	{0x372a, 0x00},
- 	{0x372f, 0xa0},
+-	{0x372a, 0x00},
+-	{0x372f, 0xa0},
 -	{0x3801, 0x00},
 -	{0x3802, 0x00},
 -	{0x3803, 0x04},
@@ -534,9 +226,14 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 -	{0x3614, 0x32},
 -	{0x3501, 0xc0},
 -	{0x3702, 0x40},
--	{0x370a, 0x24},
++	{REG_DLY, 5},
++	{0x3612, 0x23},
++	{REG_DLY, 5},
++	{0x3613, 0x33},
+ 	{0x370a, 0x24},
 -	{0x372a, 0x04},
--	{0x372f, 0xa0},
++	{0x372a, 0x00},
+ 	{0x372f, 0xa0},
 -	{0x3801, 0x0C},
 -	{0x3802, 0x00},
 -	{0x3803, 0x04},
@@ -600,17 +297,6 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	{0x5401, 0x71},
  	{0x5405, 0x80},
 -	{0x0100, 0x00},
--};
--
--static struct regval_list sensor_4224x3136_18fps_regs[] = {
--	{0x0100, 0x00},
--	{0x0300, 0x00},
--	{0x0302, 0x32},
--	{0x0303, 0x00},
--	{0x3612, 0x33},
--	{0x3614, 0x20},
--	{0x3501, 0xc0},
--	{0x3702, 0x40},
 +	{0x4020, 0x00},
 +	{0x4021, 0xe6},
 +	{0x4022, 0x09},
@@ -620,8 +306,17 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 +	{0x4026, 0x0a},
 +	{0x4027, 0x0e},
 +	{REG_DLY, 5},
-+};
-+
+ };
+ 
+-static struct regval_list sensor_4224x3136_18fps_regs[] = {
+-	{0x0100, 0x00},
+-	{0x0300, 0x00},
+-	{0x0302, 0x32},
+-	{0x0303, 0x00},
+-	{0x3612, 0x33},
+-	{0x3614, 0x20},
+-	{0x3501, 0xc0},
+-	{0x3702, 0x40},
 +static struct regval_list sensor_2560x1440_60fps_regs[] = {
 +	{0x3611, 0x10},
 +	/* Lower VCO before reducing its divider: SCLK never exceeds 126 MHz. */
@@ -697,17 +392,6 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	{0x5401, 0x71},
  	{0x5405, 0x80},
 -	{0x0100, 0x00},
--};
--
--static struct regval_list sensor_4224x2376_30fps_regs[] = {
--	{0x0100, 0x00},
--	{0x0300, 0x00},
--	{0x0302, 0x32},
--	{0x0303, 0x00},
--	{0x3612, 0x33},
--	{0x3614, 0x22},
--	{0x3501, 0xc0},
--	{0x3702, 0x40},
 +	{0x4020, 0x00},
 +	{0x4021, 0xe6},
 +	{0x4022, 0x09},
@@ -717,8 +401,17 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 +	{0x4026, 0x0a},
 +	{0x4027, 0x0e},
 +	{REG_DLY, 5},
-+};
-+
+ };
+ 
+-static struct regval_list sensor_4224x2376_30fps_regs[] = {
+-	{0x0100, 0x00},
+-	{0x0300, 0x00},
+-	{0x0302, 0x32},
+-	{0x0303, 0x00},
+-	{0x3612, 0x33},
+-	{0x3614, 0x22},
+-	{0x3501, 0xc0},
+-	{0x3702, 0x40},
 +/* Native 3840x2160 at 25 fps; V861 ISP requires its split-frame path. */
 +static struct regval_list sensor_3840x2160_25fps_regs[] = {
 +	{0x3612, 0x26},
@@ -797,17 +490,15 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	{0x5401, 0x71},
  	{0x5405, 0x80},
 -	{0x0100, 0x00},
--};
--
++	/* VCO 1200 MHz, timing clock 342857142 Hz; HTS 4800, VTS 2857. */
++	{0x3614, 0x32},
+ };
+ 
 -/*
 - * Here we'll try to encapsulate the changes for just the output
 - * video format.
 - *
 - */
-+	/* VCO 1200 MHz, timing clock 342857142 Hz; HTS 4800, VTS 2857. */
-+	{0x3614, 0x32},
-+};
-+
 +/* Preserve the full binned analogue/black-level window; crop digitally. */
 +
 +static struct regval_list sensor_1920x1080_30fps_regs[] = {
@@ -1022,26 +713,24 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  
  static struct regval_list sensor_fmt_raw[] = {
  
-@@ -511,7 +648,10 @@
+@@ -511,7 +648,10 @@ static int sensor_g_exp(struct v4l2_subdev *sd, __s32 *value)
  static int sensor_s_exp(struct v4l2_subdev *sd, unsigned int exp_val)
  {
  	unsigned char explow, expmid, exphigh;
--
 +	int ret;
-+
+ 
 +	if (ov13850_sensor_vts > 16)
 +		exp_val = clamp_t(unsigned int, exp_val, 16, (ov13850_sensor_vts - 16) << 4);
  	if (exp_val > 0xfffff)
  		exp_val = 0xfffff;
  
-@@ -519,10 +659,17 @@
+@@ -519,10 +659,17 @@ static int sensor_s_exp(struct v4l2_subdev *sd, unsigned int exp_val)
  	expmid = (unsigned char)((exp_val >> 8) & 0xff);
  	explow = (unsigned char)((exp_val >> 0)& 0xff);
  
 -	sensor_write(sd, 0x3502, explow);
 -	sensor_write(sd, 0x3501, expmid);
 -	sensor_write(sd, 0x3500, exphigh);
--
 +	ret = sensor_write(sd, 0x3502, explow);
 +	if (ret < 0)
 +		return ret;
@@ -1051,12 +740,12 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 +	ret = sensor_write(sd, 0x3500, exphigh);
 +	if (ret < 0)
 +		return ret;
-+
+ 
 +	to_state(sd)->exp = exp_val;
  	return 0;
  }
  
-@@ -542,6 +689,7 @@
+@@ -542,6 +689,7 @@ static int sensor_s_gain(struct v4l2_subdev *sd, int gain_val)
  	unsigned char Dgainlow = 0;
  	unsigned char Dgainhigh = 0;
  	unsigned int Dgain = 0;
@@ -1064,7 +753,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  
  	if (gain_val < 1 * 16)
  		gain_val = 16;
-@@ -560,41 +708,63 @@
+@@ -560,41 +708,63 @@ static int sensor_s_gain(struct v4l2_subdev *sd, int gain_val)
  		Dgainhigh = Dgain>>8;
  		Dgainlow = Dgain&0xff;
  	}
@@ -1101,7 +790,10 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  
  	exp_val = exp_gain->exp_val;
  	gain_val = exp_gain->gain_val;
--
++	/* Fixed VTS: AE must not lower the selected frame rate. */
++	exp_val = clamp(exp_val, 16, (ov13850_sensor_vts - 16) << 4);
++	gain_val = clamp(gain_val, 16, 64 * 16 - 1);
+ 
 -	shutter = exp_val>>4;
 -	if (shutter > ov13850_sensor_vts - 16)
 -		frame_length = shutter + 16;
@@ -1117,10 +809,6 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 -	sensor_s_gain(sd, gain_val);
 -	sensor_write(sd, 0x3208, 0x10);/* end group write */
 -	sensor_write(sd, 0x3208, 0xa0);/* init group write */
-+	/* Fixed VTS: AE must not lower the selected frame rate. */
-+	exp_val = clamp(exp_val, 16, (ov13850_sensor_vts - 16) << 4);
-+	gain_val = clamp(gain_val, 16, 64 * 16 - 1);
-+
 +
 +	ret = sensor_write(sd, 0x3208, 0x00); /* begin group */
 +	if (ret < 0)
@@ -1150,7 +838,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	info->exp = exp_val;
  	info->gain = gain_val;
  	return 0;
-@@ -720,34 +890,20 @@
+@@ -720,34 +890,20 @@ static int sensor_reset(struct v4l2_subdev *sd, u32 val)
  
  static int sensor_detect(struct v4l2_subdev *sd)
  {
@@ -1162,6 +850,18 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 -		eRet = sensor_read(sd, 0x300a, &rdval);
 -		sensor_dbg("eRet:%d, 0x300a:0x%x, times_out:%d\n", eRet, rdval, times_out);
 -		if (rdval == 0xd8)
+-			break;
+-		usleep_range(5000, 5500);
+-		times_out--;
+-		if (times_out == 0)
+-			return -ENODEV;
+-	} while (eRet < 0  &&  times_out > 0);
+-
+-	times_out = 3;
+-	do {
+-		eRet = sensor_read(sd, 0x300b, &rdval);
+-		sensor_dbg("eRet:%d, 0x300b:0x%x, times_out:%d\n", eRet, rdval, times_out);
+-		if (rdval == 0x50)
 -			break;
 +	data_type high = 0, low = 0;
 +	int ret = -ENODEV, attempt;
@@ -1180,25 +880,13 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 -			return -ENODEV;
 -	} while (eRet < 0  &&  times_out > 0);
 -
--	times_out = 3;
--	do {
--		eRet = sensor_read(sd, 0x300b, &rdval);
--		sensor_dbg("eRet:%d, 0x300b:0x%x, times_out:%d\n", eRet, rdval, times_out);
--		if (rdval == 0x50)
--			break;
--		usleep_range(5000, 5500);
--		times_out--;
--		if (times_out == 0)
--			return -ENODEV;
--	} while (eRet < 0  &&  times_out > 0);
--
 -	return 0;
 +	}
 +	return ret;
  }
  
  static int sensor_init(struct v4l2_subdev *sd, u32 val)
-@@ -766,16 +922,37 @@
+@@ -766,19 +922,40 @@ static int sensor_init(struct v4l2_subdev *sd, u32 val)
  
  	info->focus_status = 0;
  	info->low_speed = 0;
@@ -1215,9 +903,9 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  
  	info->preview_first_flag = 1;
  
-+	return 0;
-+}
-+
+ 	return 0;
+ }
+ 
 +static int sensor_g_flip(struct v4l2_subdev *sd, struct sensor_flip *flip)
 +{
 +	data_type vertical, horizontal;
@@ -1236,14 +924,16 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 +	 * info->hflip/vflip, or the MEDIA_BUS_FMT_SBGGR10_1X10 declaration. */
 +	flip->hflip = !!(horizontal & 0x04);
 +	flip->vflip = !!(vertical & 0x04);
- 	return 0;
- }
- 
-@@ -794,6 +971,14 @@
- 			sensor_err("empty wins!\n");
++	return 0;
++}
++
+ static long sensor_ioctl(struct v4l2_subdev *sd, unsigned int cmd, void *arg)
+ {
+ 	int ret = 0;
+@@ -795,6 +972,14 @@ static long sensor_ioctl(struct v4l2_subdev *sd, unsigned int cmd, void *arg)
  			ret = -1;
  		}
-+		break;
+ 		break;
 +	case VIDIOC_VIN_SENSOR_GET_FPS:
 +		if (!arg || !info->current_wins)
 +			return -EINVAL;
@@ -1251,10 +941,11 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 +		break;
 +	case VIDIOC_VIN_SENSOR_GET_FLIP:
 +		ret = sensor_g_flip(sd, (struct sensor_flip *)arg);
- 		break;
++		break;
  	case SET_FPS:
  		ret = 0;
-@@ -839,83 +1024,60 @@
+ 		break;
+@@ -839,83 +1024,60 @@ static struct sensor_format_struct sensor_formats[] = {
  
  static struct sensor_win_size sensor_win_sizes[] = {
  	{
@@ -1386,15 +1077,17 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  	},
  };
  
-@@ -966,45 +1128,53 @@
+@@ -966,45 +1128,53 @@ static int sensor_s_ctrl(struct v4l2_ctrl *ctrl)
  	return -EINVAL;
  }
  
+-static int sensor_reg_init(struct sensor_info *info)
 +static int ov13850_write_regs(struct v4l2_subdev *sd,
 +			      struct regval_list *regs, int count)
-+{
+ {
 +	int i, ret;
-+
+ 
+-	int ret = 0;
 +	for (i = 0; i < count; i++) {
 +		if (regs[i].addr == REG_DLY) {
 +			usleep_range(regs[i].data * 1000,
@@ -1411,20 +1104,27 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 +	return 0;
 +}
 +
- static int sensor_reg_init(struct sensor_info *info)
- {
--
--	int ret = 0;
++static int sensor_reg_init(struct sensor_info *info)
++{
  	struct v4l2_subdev *sd = &info->sd;
 -	struct sensor_format_struct *sensor_fmt = info->fmt;
  	struct sensor_win_size *wsize = info->current_wins;
  	struct sensor_exp_gain exp_gain;
--
++	int ret;
+ 
 -	ret = sensor_write_array(sd, sensor_default_regs,
 -			       ARRAY_SIZE(sensor_default_regs));
 -	if (ret < 0) {
 -		sensor_err("write sensor_default_regs error\n");
--		return ret;
++	if (!wsize)
++		return -EINVAL;
++	ret = ov13850_write_regs(sd, sensor_default_regs,
++				 ARRAY_SIZE(sensor_default_regs));
++	if (ret < 0)
++		return ret;
++	ret = ov13850_write_regs(sd, wsize->regs, wsize->regs_size);
++	if (ret < 0)
+ 		return ret;
 -	}
 -
 -	sensor_write_array(sd, sensor_fmt->regs, sensor_fmt->regs_size);
@@ -1434,17 +1134,6 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
 -
 -	if (wsize->set_size)
 -		wsize->set_size(sd);
-+	int ret;
-+
-+	if (!wsize)
-+		return -EINVAL;
-+	ret = ov13850_write_regs(sd, sensor_default_regs,
-+				 ARRAY_SIZE(sensor_default_regs));
-+	if (ret < 0)
-+		return ret;
-+	ret = ov13850_write_regs(sd, wsize->regs, wsize->regs_size);
-+	if (ret < 0)
-+		return ret;
  
  	info->width = wsize->width;
  	info->height = wsize->height;
@@ -1470,7 +1159,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  }
  
  static int sensor_s_stream(struct v4l2_subdev *sd, int enable)
-@@ -1016,7 +1186,7 @@
+@@ -1016,7 +1186,7 @@ static int sensor_s_stream(struct v4l2_subdev *sd, int enable)
  			info->current_wins->fps_fixed, info->fmt->mbus_code);
  
  	if (!enable)
@@ -1479,7 +1168,7 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  
  	return sensor_reg_init(info);
  }
-@@ -1074,10 +1244,10 @@
+@@ -1074,10 +1244,10 @@ static int sensor_init_controls(struct v4l2_subdev *sd,
  
  	v4l2_ctrl_handler_init(handler, 2);
  
@@ -1495,53 +1184,31 @@ diff --git a/bsp/drivers/vin/modules/sensor/ov13850_mipi.c b/bsp/drivers/vin/mod
  		ctrl->flags |= V4L2_CTRL_FLAG_VOLATILE;
  
 diff --git a/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/board.dts b/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/board.dts
+index 24eab24..e865427 100644
 --- a/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/board.dts
 +++ b/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/board.dts
-@@ -420,7 +420,7 @@
- 	auto_print@54321 {
- 		reg = <0x0 0x54321 0x0 0x0>;
- 		device_type = "auto_print";
+@@ -139,10 +139,10 @@
+ 
+ &cluster0_opp_table {
+ 	opp@1368000000 {
+-		status = "okay";
++		status = "disabled";
+ 	};
+ 	opp@1416000000 {
 -		status = "okay";
 +		status = "disabled";
  	};
  };
  
-@@ -581,7 +581,6 @@
- 
- &sdc0 {
- 	bus-width = <4>;
--	cd-gpios = <&pio PF 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
- 	/*non-removable;*/
- 	/*broken-cd;*/
- 	/*cd-inverted*/
-@@ -591,15 +590,10 @@
- 	cd-used-24M;
- 	cd-set-debounce = <0x1>;
- 	cap-sd-highspeed;
--	sd-uhs-sdr50;
--	sd-uhs-ddr50;
--	sd-uhs-sdr104;
--	no-sdio;
- 	no-mmc;
- 	/* b2c-ecc-on; */
--	sunxi-power-save-mode;
- 	/*sunxi-dis-signal-vol-sw;*/
--	max-frequency = <150000000>;
-+	max-frequency = <25000000>;
- 	ctl-spec-caps = <0x428>;
- 	/*vmmc-supply = <&reg_cldo3>;*/
- 	/*vqmmc33sw-supply = <&reg_cldo3>;*/
-@@ -607,6 +601,9 @@
- 	/*vqmmc18sw-supply = <&reg_aldo4>;*/
- 	/*vdmmc18sw-supply = <&reg_aldo4>;*/
- 	status = "okay";
-+	broken-cd;
-+	cap-sdio-irq;
-+	no-1-8-v;
+@@ -679,6 +679,7 @@
  };
  
- &sdc2 {
-@@ -854,17 +851,17 @@
+ &udc {
++	aw,suspend_not_disconnect;
+ 	status = "okay";
+ };
+ 
+@@ -854,12 +855,12 @@
  	};
  
  	tdm0: tdm@5908000 {
@@ -1556,13 +1223,7 @@ diff --git a/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/board.
  		delay_init = <0>;
  	};
  
- 	isp01:isp@58ffffc {
--		status = "disabled";
-+		status = "okay";
- 		delay_init = <0>;
- 	};
- 
-@@ -891,13 +888,13 @@
+@@ -891,7 +892,7 @@
  	};
  
  	scaler00:scaler@5910000 {
@@ -1571,14 +1232,7 @@ diff --git a/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/board.
  		status = "okay";
  		delay_init = <0>;
  	};
- 
- 	scaler01:scaler@590fffc {
--		status = "disabled";
-+		status = "okay";
- 		delay_init = <0>;
- 	};
- 
-@@ -996,10 +993,10 @@
+@@ -996,10 +997,10 @@
  
  	sensor0: sensor@5812000 {
  		device_type = "sensor0";
@@ -1592,7 +1246,7 @@ diff --git a/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/board.
  		sensor0_pos = "rear";
  		sensor0_isp_used = <1>;
  		sensor0_fmt = <1>;
-@@ -1008,8 +1005,8 @@
+@@ -1008,8 +1009,8 @@
  		sensor0_hflip = <0>;
  		sensor0_iovdd-supply = <>;
  		sensor0_iovdd_vol = <>;
@@ -1603,7 +1257,7 @@ diff --git a/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/board.
  		sensor0_dvdd-supply = <>;
  		sensor0_dvdd_vol = <>;
  		sensor0_power_en = <>;
-@@ -1123,8 +1120,8 @@
+@@ -1123,8 +1124,8 @@
  	};
  
  	vinc00:vinc@5830000 {
@@ -1614,7 +1268,7 @@ diff --git a/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/board.
  		vinc0_isp_sel = <0>;
  		vinc0_isp_tx_ch = <0>;
  		vinc0_tdm_rx_sel = <0>;
-@@ -1133,22 +1130,22 @@
+@@ -1133,7 +1134,7 @@
  		vinc0_front_sensor_sel = <0>;
  		vinc0_sensor_list = <0>;
  		delay_init = <0>;
@@ -1623,36 +1277,15 @@ diff --git a/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/board.
  		status = "okay";
  	};
  
- 	vinc01:vinc@582fffc {
--		vinc1_csi_sel = <1>;
--		vinc1_mipi_sel = <1>;
-+		vinc1_csi_sel = <0>;
-+		vinc1_mipi_sel = <0>;
- 		vinc1_isp_sel = <1>;
- 		vinc1_isp_tx_ch = <0>;
- 		vinc1_tdm_rx_sel = <1>;
- 		vinc1_vipp_sel = <1>;
--		vinc1_rear_sensor_sel = <1>;
--		vinc1_front_sensor_sel = <1>;
-+		vinc1_rear_sensor_sel = <0>;
-+		vinc1_front_sensor_sel = <0>;
- 		vinc1_sensor_list = <0>;
- 		delay_init = <0>;
--		status = "disabled";
-+		status = "okay";
- 	};
- 
- 	vinc02:vinc@582fff8 {
 diff --git a/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/bsp_defconfig b/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/bsp_defconfig
+index 8af0e0e..3186d36 100644
 --- a/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/bsp_defconfig
 +++ b/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/bsp_defconfig
-@@ -33,12 +33,14 @@
+@@ -33,12 +33,12 @@ CONFIG_ENABLE_SENSOR_FLIP_OPTION=y
  # CONFIG_SENSOR_LIST is not set
  CONFIG_VIN_USE_ION_SIZE_POOL_HEAP=y
  CONFIG_VIN_DMA_OPS=y
 +CONFIG_SUPPORT_ISP_TDM=y
-+CONFIG_TDM_LBC_EN=y
-+CONFIG_FRAMEDONE_TWO_BUFFER=y
  CONFIG_D3D=y
  CONFIG_D3D_LBC_MODE=y
  CONFIG_D3D_COMPRESS_EN=y
@@ -1663,69 +1296,19 @@ diff --git a/device/config/chips/v861/configs/avaota_f2/linux-6.6-xuantie/bsp_de
  CONFIG_SND_SOC_SUNXI_DEBUG=y
  CONFIG_SND_SOC_SUNXI_AAUDIO=y
  CONFIG_SND_SOC_SUNXI_I2S=y
-@@ -277,3 +279,8 @@
+@@ -277,3 +277,7 @@ CONFIG_PRINTK_TIME=y
  CONFIG_DYNAMIC_DEBUG=y
  CONFIG_FRAME_WARN=2048
  # CONFIG_RCU_TRACE is not set
-+
-+CONFIG_CFG80211=m
-+CONFIG_CFG80211_WEXT=y
-+CONFIG_RTL8189FS=m
-+# CONFIG_RFKILL is not set
-diff --git a/openwrt/openwrt/package/network/services/hostapd/Makefile b/openwrt/openwrt/package/network/services/hostapd/Makefile
---- a/openwrt/openwrt/package/network/services/hostapd/Makefile
-+++ b/openwrt/openwrt/package/network/services/hostapd/Makefile
-@@ -25,6 +25,7 @@
- PKG_CONFIG_DEPENDS:= \
- 	CONFIG_PACKAGE_kmod-ath9k \
- 	CONFIG_PACKAGE_kmod-cfg80211 \
-+	CONFIG_PACKAGE_kmod-tf-rtl8189fs \
- 	CONFIG_PACKAGE_hostapd \
- 	CONFIG_PACKAGE_hostapd-basic \
- 	CONFIG_PACKAGE_hostapd-mini \
-@@ -88,7 +89,7 @@
- 
- DRIVER_MAKEOPTS= \
- 	CONFIG_ACS=$(CONFIG_PACKAGE_kmod-cfg80211) \
--	CONFIG_DRIVER_NL80211=$(CONFIG_PACKAGE_kmod-cfg80211) \
-+	CONFIG_DRIVER_NL80211=$(if $(CONFIG_PACKAGE_kmod-tf-rtl8189fs),y,$(CONFIG_PACKAGE_kmod-cfg80211)) \
- 	CONFIG_IEEE80211N=$(HOSTAPD_IEEE80211N) \
- 	CONFIG_IEEE80211AC=$(HOSTAPD_IEEE80211AC) \
- 	CONFIG_IEEE80211AX=$(HOSTAPD_IEEE80211AX) \
-@@ -138,7 +139,7 @@
-   TARGET_LDFLAGS_C += -lrt
- endif
- 
--DRV_DEPENDS:=+PACKAGE_kmod-cfg80211:libnl-tiny
-+DRV_DEPENDS:=+PACKAGE_kmod-cfg80211:libnl-tiny +PACKAGE_kmod-tf-rtl8189fs:libnl-tiny
- 
- 
- define Package/hostapd/Default
-@@ -529,7 +530,7 @@
- TARGET_CFLAGS += -ffunction-sections -fdata-sections
- TARGET_LDFLAGS += -Wl,--gc-sections  -fuse-linker-plugin -lubox -lubus
- 
--ifdef CONFIG_PACKAGE_kmod-cfg80211
-+ifneq ($(CONFIG_PACKAGE_kmod-cfg80211)$(CONFIG_PACKAGE_kmod-tf-rtl8189fs),)
-   TARGET_LDFLAGS += -lm -lnl-tiny
- endif
- 
-diff --git a/openwrt/package/allwinner/system/busybox-init-base-files/files/usr/bin/hotplug.sh b/openwrt/package/allwinner/system/busybox-init-base-files/files/usr/bin/hotplug.sh
---- a/openwrt/package/allwinner/system/busybox-init-base-files/files/usr/bin/hotplug.sh
-+++ b/openwrt/package/allwinner/system/busybox-init-base-files/files/usr/bin/hotplug.sh
-@@ -10,6 +10,8 @@
- 
- # add
- if [ "${ACTION}" == "add" ]; then
-+    # Coldplug scans can repeat an add event for an already mounted device.
-+    grep -q "^/dev/${MDEV} " /proc/mounts && exit 0
-     case ${MDEV} in
-         mmcblk[0-9])
-             [ -d "/sys/block/${MDEV}/${MDEV}p1" ] && exit 0
++CONFIG_MEDIA_USB_SUPPORT=y
++CONFIG_USB_VIDEO_CLASS=m
++CONFIG_USB_SUNXI_GADGET=y
++CONFIG_USB_SUNXI_CONFIGFS_F_UVC=m
 diff --git a/openwrt/package/allwinner/vision/libAWIspApi/machinfo/v861/Config.in b/openwrt/package/allwinner/vision/libAWIspApi/machinfo/v861/Config.in
+index 494389a..3d061bd 100755
 --- a/openwrt/package/allwinner/vision/libAWIspApi/machinfo/v861/Config.in
 +++ b/openwrt/package/allwinner/vision/libAWIspApi/machinfo/v861/Config.in
-@@ -103,6 +103,13 @@
+@@ -103,6 +103,13 @@ config gc2053
  	help
  	  gc2053 is for ipc.
  
@@ -1740,78 +1323,166 @@ diff --git a/openwrt/package/allwinner/vision/libAWIspApi/machinfo/v861/Config.i
  	bool "use sensor gc2083"
  	depends on libisp_select_sensor
 diff --git a/openwrt/package/allwinner/vision/libAWIspApi/machinfo/v861/libisp_config.mk b/openwrt/package/allwinner/vision/libAWIspApi/machinfo/v861/libisp_config.mk
+old mode 100755
+new mode 100644
+index e9871fe..7e167ff
 --- a/openwrt/package/allwinner/vision/libAWIspApi/machinfo/v861/libisp_config.mk
 +++ b/openwrt/package/allwinner/vision/libAWIspApi/machinfo/v861/libisp_config.mk
-@@ -25,6 +25,9 @@
- endif
+@@ -26,6 +26,9 @@ endif
  ifeq ($(CONFIG_gc0406),y)
      SENSOR_NAME+=gc0406
-+endif
+ endif
 +ifeq ($(CONFIG_ov13850),y)
 +    SENSOR_NAME+=ov13850
- endif
++endif
  ifeq ($(CONFIG_gc2083),y)
      SENSOR_NAME+=gc2083
+ endif
 diff --git a/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S00mpp b/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S00mpp
+index 49bc39b..c5d4d08 100755
 --- a/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S00mpp
 +++ b/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S00mpp
-@@ -18,6 +18,7 @@
+@@ -16,8 +16,10 @@ start() {
+     insmod $MODULES_DIR/vin_io.ko
+     [ -f $MODULES_DIR/actuator.ko ] && insmod $MODULES_DIR/actuator.ko
      [ -f $MODULES_DIR/dw9800_act.ko ] && insmod $MODULES_DIR/dw9800_act.ko
++    [ -f $MODULES_DIR/gc2093_mipi.ko ] && insmod $MODULES_DIR/gc2093_mipi.ko
      [ -f $MODULES_DIR/gc4663_mipi.ko ] && insmod $MODULES_DIR/gc4663_mipi.ko
      [ -f $MODULES_DIR/gc2083_mipi.ko ] && insmod $MODULES_DIR/gc2083_mipi.ko
 +    [ -f $MODULES_DIR/ov13850_mipi.ko ] && insmod $MODULES_DIR/ov13850_mipi.ko
      [ -f $MODULES_DIR/gc2083_mipi_vc.ko ] && insmod $MODULES_DIR/gc2083_mipi_vc.ko
      [ -f $MODULES_DIR/sc235hai_mipi.ko ] && insmod $MODULES_DIR/sc235hai_mipi.ko
      [ -f $MODULES_DIR/gc8613_mipi.ko ] && insmod $MODULES_DIR/gc8613_mipi.ko
-diff --git a/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S05mdev b/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S05mdev
+@@ -39,6 +41,7 @@ stop() {
+     [ -f $MODULES_DIR/mir3da.ko ] && rmmod $MODULES_DIR/mir3da.ko
+     [ -f $MODULES_DIR/sunxi-ve.ko ] && rmmod $MODULES_DIR/sunxi-ve.ko
+     rmmod $MODULES_DIR/vin_v4l2.ko
++    [ -f $MODULES_DIR/gc2093_mipi.ko ] && rmmod $MODULES_DIR/gc2093_mipi.ko
+     [ -f $MODULES_DIR/gc4663_mipi.ko ] && rmmod $MODULES_DIR/gc4663_mipi.ko
+     [ -f $MODULES_DIR/gc2083_mipi.ko ] && rmmod $MODULES_DIR/gc2083_mipi.ko
+     [ -f $MODULES_DIR/gc2083_mipi_vc.ko ] && rmmod $MODULES_DIR/gc2083_mipi_vc.ko
+diff --git a/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S51uvc b/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S51uvc
 new file mode 100755
+index 0000000..0adc536
 --- /dev/null
-+++ b/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S05mdev
-@@ -0,0 +1,6 @@
++++ b/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S51uvc
+@@ -0,0 +1,96 @@
 +#!/bin/sh
-+# Reuse /etc/mdev.conf and /usr/bin/hotplug.sh for SD card automount.
-+[ "$1" = "start" ] || exit 0
-+mkdir -p /mnt/SDCARD
-+pidof mdev >/dev/null || /sbin/mdev -d
-+/sbin/mdev -s
-diff --git a/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S06tfwifi b/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S06tfwifi
-new file mode 100755
---- /dev/null
-+++ b/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/S06tfwifi
-@@ -0,0 +1,6 @@
-+#!/bin/sh
-+# Register the SDIO driver; the kernel binds it only to matching WiFi cards.
-+[ "$1" = "start" ] || exit 0
-+MODULES_DIR="/lib/modules/$(uname -r)"
-+[ -d /sys/module/cfg80211 ] || insmod "$MODULES_DIR/cfg80211.ko" || exit 1
-+[ -d /sys/module/8189fs ] || insmod "$MODULES_DIR/8189fs.ko"
++set -e
++g=/sys/kernel/config/usb_gadget/f2
++exec 9>/tmp/f2-uvc.lock
++case "$1" in
++ stop)
++    : >/tmp/f2-uvc.stop
++    for wait in 1 2 3 4 5; do
++        flock -n 9 && exit 0
++        killall f2-uvc 2>/dev/null || :
++        sleep 1
++    done
++    flock -n 9 || exit 1
++    exit 0 ;;
++ start)
++    flock -n 9 || exit 0
++    rm -f /tmp/f2-uvc.stop ;;
++ *) exit 2 ;;
++esac
++[ -d /sys/kernel/config/usb_gadget ] || mount -t configfs none /sys/kernel/config
++if [ ! -d "$g" ]; then
++    mkdir "$g"
++    cd "$g"
++    echo 0x1f3a > idVendor
++    echo 0x100d > idProduct
++    echo 0xef > bDeviceClass
++    echo 2 > bDeviceSubClass
++    echo 1 > bDeviceProtocol
++    mkdir strings/0x409
++    echo 'Avaota' > strings/0x409/manufacturer
++    echo 'Avaota F2 OV13850' > strings/0x409/product
++    mkdir functions/uvc.usb0
++    cd functions/uvc.usb0
++    [ ! -e control/strings ] || echo 'Avaota F2 OV13850' > control/strings
++    echo 512 > streaming_maxpacket
++    echo 1 > streaming_interval
++    # Frame indices follow creation order. Keep 720p as the default.
++    add_frame() {
++        mkdir -p "streaming/mjpeg/m/$1"
++        (
++            cd "streaming/mjpeg/m/$1"
++            echo "$2" > wWidth
++            echo "$3" > wHeight
++            echo 333333 > dwDefaultFrameInterval
++            echo 333333 > dwFrameInterval
++            echo 1000000 > dwMinBitRate
++            echo 30000000 > dwMaxBitRate
++            echo 524288 > dwMaxVideoFrameBufferSize
++        )
++    }
++    add_frame 720p 1280 720
++    add_frame 1080p 1920 1080
++    add_frame 1440p 2560 1440
++    cd "$g/functions/uvc.usb0"
++    mkdir streaming/header/h control/header/h
++    ln -s "$PWD/streaming/mjpeg/m" streaming/header/h/m
++    for speed in fs hs; do
++        ln -s "$PWD/streaming/header/h" streaming/class/$speed/h
++    done
++    ln -s "$PWD/control/header/h" control/class/fs/h
++    ln -s "$PWD/control/header/h" control/class/ss/h
++    cd "$g"
++    mkdir -p configs/c.1/strings/0x409
++    echo 500 > configs/c.1/MaxPower
++    echo 'UVC' > configs/c.1/strings/0x409/configuration
++    ln -s "$g/functions/uvc.usb0" configs/c.1/uvc.usb0
++    ls /sys/class/udc > UDC
++fi
++for node in /sys/class/video4linux/video*; do
++    [ -f "$node/function_name" ] || continue
++    [ "$(cat "$node/function_name")" = uvc.usb0 ] || continue
++    soft=/sys/class/udc/$(cat "$g/UDC")/soft_connect
++    (
++        # Avoid synchronous serial console traffic in the USB hot path.
++        level=$(cut -f1 /proc/sys/kernel/printk)
++        if [ "$level" -gt 4 ]; then
++            echo 4 >/proc/sys/kernel/printk
++            trap 'echo "$level" >/proc/sys/kernel/printk' EXIT
++        fi
++        ulimit -c 0
++        while [ ! -e /tmp/f2-uvc.stop ]; do
++            rc=0
++            /usr/bin/f2-uvc "/dev/${node##*/}" 9>&- >/tmp/f2-uvc.log 2>&1 || rc=$?
++            [ ! -e /tmp/f2-uvc.stop ] || break
++            echo "exit=$rc uptime=$(cat /proc/uptime)" >/tmp/f2-uvc.restart
++            mv -f /tmp/f2-uvc.log /tmp/f2-uvc.prev || :
++            # Discard the old host's streaming state after a process crash.
++            echo disconnect >"$soft" || :
++            sleep 1
++            echo connect >"$soft" || :
++        done
++    ) </dev/null >/dev/null 2>&1 &
++    exit 0
++done
++echo 'UVC output node not found' >&2
++exit 1
+diff --git a/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/load_script.conf b/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/load_script.conf
+index 91702a2..8b13789 100644
+--- a/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/load_script.conf
++++ b/openwrt/target/v861/v861-avaota_f2/busybox-init-base-files/etc/init.d/load_script.conf
+@@ -1 +1 @@
+-adbd
++
 diff --git a/openwrt/target/v861/v861-avaota_f2/defconfig b/openwrt/target/v861/v861-avaota_f2/defconfig
+index 4a0fe40..3315b5f 100644
 --- a/openwrt/target/v861/v861-avaota_f2/defconfig
 +++ b/openwrt/target/v861/v861-avaota_f2/defconfig
-@@ -1943,7 +1943,12 @@
- # CONFIG_BUSYBOX_CONFIG_LOSETUP is not set
- # CONFIG_BUSYBOX_CONFIG_LSPCI is not set
- # CONFIG_BUSYBOX_CONFIG_LSUSB is not set
--# CONFIG_BUSYBOX_CONFIG_MDEV is not set
-+CONFIG_BUSYBOX_CONFIG_MDEV=y
-+CONFIG_BUSYBOX_CONFIG_FEATURE_MDEV_CONF=y
-+# CONFIG_BUSYBOX_CONFIG_FEATURE_MDEV_RENAME is not set
-+CONFIG_BUSYBOX_CONFIG_FEATURE_MDEV_EXEC=y
-+# CONFIG_BUSYBOX_CONFIG_FEATURE_MDEV_LOAD_FIRMWARE is not set
-+CONFIG_BUSYBOX_CONFIG_FEATURE_MDEV_DAEMON=y
- # CONFIG_BUSYBOX_CONFIG_MESG is not set
- # CONFIG_BUSYBOX_CONFIG_MKE2FS is not set
- # CONFIG_BUSYBOX_CONFIG_MKFS_EXT2 is not set
-@@ -2147,7 +2152,7 @@
- # CONFIG_BUSYBOX_CONFIG_UDHCPD is not set
- # CONFIG_BUSYBOX_CONFIG_DUMPLEASES is not set
- # CONFIG_BUSYBOX_CONFIG_DHCPRELAY is not set
--# CONFIG_BUSYBOX_CONFIG_UDHCPC is not set
-+CONFIG_BUSYBOX_CONFIG_UDHCPC=y
- # end of Networking Utilities
- 
+@@ -4,6 +4,7 @@
  #
-@@ -2662,7 +2667,8 @@
+ CONFIG_MODULES=y
+ CONFIG_HAVE_DOT_CONFIG=y
++# CONFIG_TARGET_v861_DshanPi_mCoreB_V881_5D8E is not set
+ # CONFIG_TARGET_v861_aiglass is not set
+ # CONFIG_TARGET_v861_aiglass_sc1770v is not set
+ # CONFIG_TARGET_v861_aov is not set
+@@ -2662,7 +2663,8 @@ CONFIG_libisp_select_sensor=y
  # CONFIG_gc1084 is not set
  # CONFIG_imx258 is not set
  # CONFIG_gc2053 is not set
@@ -1821,16 +1492,36 @@ diff --git a/openwrt/target/v861/v861-avaota_f2/defconfig b/openwrt/target/v861/
  # CONFIG_gc4663 is not set
  # CONFIG_gc8613 is not set
  # CONFIG_f37p is not set
-@@ -3654,7 +3660,7 @@
+@@ -2828,7 +2830,7 @@ CONFIG_mpp_sample=y
+ CONFIG_mpp_sample_smartIPC_demo=y
+ # CONFIG_mpp_sample_smartIPC_demo_copy_to_rootfs is not set
+ # CONFIG_mpp_sample_select is not set
+-# CONFIG_mpp_sample_takePicture is not set
++CONFIG_mpp_sample_takePicture=y
+ # CONFIG_mpp_sample_identifyQRCode is not set
+ # CONFIG_mpp_sample_timelapse is not set
+ # CONFIG_mpp_sample_uvcin is not set
+@@ -3629,7 +3631,7 @@ CONFIG_PACKAGE_wireless-regdb=y
+ #
+ # USB Support
+ #
+-# CONFIG_PACKAGE_kmod-sunxi-uvc is not set
++CONFIG_PACKAGE_kmod-sunxi-uvc=y
+ # end of USB Support
+ 
+ #
+@@ -3654,8 +3656,9 @@ CONFIG_PACKAGE_wireless-regdb=y
  # CONFIG_PACKAGE_kmod-sensor-cv8002 is not set
  # CONFIG_PACKAGE_kmod-sensor-gc13a2 is not set
  # CONFIG_PACKAGE_kmod-sensor-gc2053 is not set
 -CONFIG_PACKAGE_kmod-sensor-gc2083=y
 +# CONFIG_PACKAGE_kmod-sensor-gc2083 is not set
  # CONFIG_PACKAGE_kmod-sensor-gc2083_vc is not set
++# CONFIG_PACKAGE_kmod-sensor-gc2093 is not set
  # CONFIG_PACKAGE_kmod-sensor-gc20c3 is not set
  # CONFIG_PACKAGE_kmod-sensor-gc4053 is not set
-@@ -3667,6 +3673,7 @@
+ # CONFIG_PACKAGE_kmod-sensor-gc4602 is not set
+@@ -3667,6 +3670,7 @@ CONFIG_PACKAGE_kmod-sensor-gc2083=y
  # CONFIG_PACKAGE_kmod-sensor-imx681 is not set
  # CONFIG_PACKAGE_kmod-sensor-imx766 is not set
  # CONFIG_PACKAGE_kmod-sensor-os02g10 is not set
@@ -1838,25 +1529,29 @@ diff --git a/openwrt/target/v861/v861-avaota_f2/defconfig b/openwrt/target/v861/
  # CONFIG_PACKAGE_kmod-sensor-sc231hai is not set
  # CONFIG_PACKAGE_kmod-sensor-sc2337p is not set
  # CONFIG_PACKAGE_kmod-sensor-sc235hai is not set
-@@ -5786,7 +5793,7 @@
- # CONFIG_PACKAGE_hs20-client is not set
- # CONFIG_PACKAGE_hs20-common is not set
- # CONFIG_PACKAGE_hs20-server is not set
--# CONFIG_PACKAGE_wpa-cli is not set
-+CONFIG_PACKAGE_wpa-cli=y
- # CONFIG_PACKAGE_wpa-supplicant is not set
- # CONFIG_WPA_RFKILL_SUPPORT is not set
- CONFIG_WPA_MSG_MIN_PRIORITY=3
-@@ -6777,3 +6784,5 @@
- # CONFIG_ENABLE_OPENCV_AWISPAPI is not set
- # CONFIG_ENABLE_OPENCV_OPENMP is not set
- # end of Vision
-+
-+CONFIG_PACKAGE_kmod-tf-rtl8189fs=y
+@@ -4855,7 +4859,7 @@ CONFIG_PACKAGE_libffi=y
+ # CONFIG_PACKAGE_libhiredis is not set
+ # CONFIG_PACKAGE_libhttp-parser is not set
+ # CONFIG_PACKAGE_libhwloc is not set
+-# CONFIG_PACKAGE_libi2c is not set
++CONFIG_PACKAGE_libi2c=y
+ # CONFIG_PACKAGE_libical is not set
+ # CONFIG_PACKAGE_libiconv is not set
+ # CONFIG_PACKAGE_libiconv-full is not set
+@@ -6552,7 +6556,7 @@ CONFIG_PACKAGE_uboot-envtools=y
+ # CONFIG_PACKAGE_hwclock is not set
+ # CONFIG_PACKAGE_hwinfo is not set
+ # CONFIG_PACKAGE_hwloc-utils is not set
+-# CONFIG_PACKAGE_i2c-tools is not set
++CONFIG_PACKAGE_i2c-tools=y
+ # CONFIG_PACKAGE_iconv is not set
+ # CONFIG_PACKAGE_iio-utils is not set
+ # CONFIG_PACKAGE_inotifywait is not set
 diff --git a/openwrt/target/v861/v861-avaota_f2/modules.mk b/openwrt/target/v861/v861-avaota_f2/modules.mk
+index 744d204..448e52c 100755
 --- a/openwrt/target/v861/v861-avaota_f2/modules.mk
 +++ b/openwrt/target/v861/v861-avaota_f2/modules.mk
-@@ -3,3 +3,25 @@
+@@ -3,3 +3,24 @@
  #
  # This is free software, licensed under the GNU General Public License v2.
  # See /build/LICENSE for more information.
@@ -1871,19 +1566,19 @@ diff --git a/openwrt/target/v861/v861-avaota_f2/modules.mk b/openwrt/target/v861
 +
 +$(eval $(call KernelPackage,sensor-ov13850))
 +
-+# Use BSP-native cfg80211 and RTL8189FS from this kernel, not backports.
-+define KernelPackage/tf-rtl8189fs
-+	SUBMENU:=$(WIRELESS_MENU)
-+	TITLE:=Avaota F2 removable TF RTL8189FS SDIO WiFi
-+	KCONFIG:=CONFIG_CFG80211=m CONFIG_CFG80211_WEXT=y CONFIG_RTL8189FS=m
-+	FILES:= \
-+		$(CONFIG_EXTERNAL_KERNEL_TREE)/net/wireless/cfg80211.ko \
-+		$(CONFIG_EXTERNAL_KERNEL_TREE)/bsp/drivers/net/wireless/rtl8189fs/8189fs.ko
++
++define KernelPackage/sensor-gc2093
++  SUBMENU:=$(VIDEO_MENU)
++  TITLE:=Sensor GC2093 support
++  DEPENDS:= +kmod-vin-v4l2
++  FILES+=$(CONFIG_EXTERNAL_KERNEL_TREE)/bsp/drivers/vin/modules/sensor/gc2093_mipi.ko
++  AUTOLOAD:=$(call AutoProbe,gc2093_mipi)
 +endef
 +
-+$(eval $(call KernelPackage,tf-rtl8189fs))
++$(eval $(call KernelPackage,sensor-gc2093))
 diff --git a/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_cfg/SENSOR_H/ov13850/ov13850_mipi_isp610_20261021_195907.h b/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_cfg/SENSOR_H/ov13850/ov13850_mipi_isp610_20261021_195907.h
 new file mode 100644
+index 0000000..8f42ff6
 --- /dev/null
 +++ b/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_cfg/SENSOR_H/ov13850/ov13850_mipi_isp610_20261021_195907.h
 @@ -0,0 +1,14048 @@
@@ -15937,6 +15632,7 @@ new file mode 100644
 +#endif /* end of _OV13850_MIPI_H_V861_ */
 \ No newline at end of file
 diff --git a/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_cfg/isp_ini_parse.c b/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_cfg/isp_ini_parse.c
+index 7efbba4..df756a0 100755
 --- a/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_cfg/isp_ini_parse.c
 +++ b/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_cfg/isp_ini_parse.c
 @@ -31,7 +31,7 @@
@@ -15948,18 +15644,18 @@ diff --git a/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_c
  
  #ifdef SENSOR_CV2003
  #include "SENSOR_H/cv2003/cv2003_mipi_isp610_20260109_103158_day.h"
-@@ -53,6 +53,10 @@
- #include "SENSOR_H/sc235hai/sc235hai_mipi_isp610_20260410_103408_day.h"
- #include "SENSOR_H/sc235hai/sc235hai_mipi_isp610_20260109_204129_ir.h"
+@@ -55,6 +55,10 @@
  #include "SENSOR_H/sc235hai/sc235hai_mipi_isp610_20260416_211412_aiisp.h"
-+#endif
-+
-+#ifdef SENSOR_OV13850
-+#include "SENSOR_H/ov13850/ov13850_mipi_isp610_20261021_195907.h"
  #endif
  
++#ifdef SENSOR_OV13850
++#include "SENSOR_H/ov13850/ov13850_mipi_isp610_20261021_195907.h"
++#endif
++
  #ifdef SENSOR_GC2083
-@@ -1902,7 +1906,7 @@
+ #include "SENSOR_H/gc2083/gc2083_mipi_default_ini_isp610.h"
+ #endif
+@@ -1902,7 +1906,7 @@ struct isp_cfg_array cfg_arr[] = {
  #if defined(SENSOR_CV2003) || defined(SENSOR_SC231HAI) || defined(SENSOR_SC235HAI) || defined(SENSOR_GC2083) || \
  	defined(SENSOR_GC4663) || defined(SENSOR_SC485SL) || defined(SENSOR_SC635HAI) ||  defined(SENSOR_GC8613) || \
  	defined(SENSOR_SC2337P) || defined(SENSOR_CV8002) || defined(SENSOR_SC533HAI) || defined(SENSOR_CV2005)  || \
@@ -15968,12 +15664,10 @@ diff --git a/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_c
  #ifdef SENSOR_CV2003
  	{"cv2003_mipi",  "cv2003_mipi_isp610_20260109_103158_day", 1920, 1080, 15, 0, 0, &cv2003_mipi_isp_cfg},
  	{"cv2003_mipi",  "cv2003_mipi_isp610_20260109_103158_ir", 1920, 1080, 15, 0, 1, &cv2003_mipi_ir_isp_cfg},
-@@ -1926,6 +1930,18 @@
- 	{"sc235hai_mipi",  "sc235hai_mipi_isp610_20260410_103408_day", 1920, 1080, 30, 0, 0, &sc235hai_mipi_isp_cfg},
- 	{"sc235hai_mipi",  "sc235hai_mipi_isp610_20260109_204129_ir", 1920, 1080, 30, 0, 1, &sc235hai_mipi_ir_isp_cfg},
+@@ -1928,6 +1932,18 @@ struct isp_cfg_array cfg_arr[] = {
  	{"sc235hai_mipi",  "sc235hai_mipi_isp610_20260416_211412_aiisp", 1920, 1080, 15, 0, 2, &sc235hai_mipi_aiisp_isp_cfg},
-+#endif
-+
+ #endif
+ 
 +#ifdef SENSOR_OV13850
 +	{"ov13850_mipi", "ov13850_mipi_isp610_20261021_195907", 2560, 1440, 60, 0, 0, &ov13850_mipi_isp_cfg},
 +	/* 30 fps uses the same vendor 60 fps tuning; no separate 30 fps calibration was supplied. */
@@ -15984,13 +15678,18 @@ diff --git a/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_c
 +	{"ov13850_mipi", "ov13850_mipi_isp610_20261021_195907", 1920, 1080, 60, 0, 0, &ov13850_mipi_isp_cfg},
 +	{"ov13850_mipi", "ov13850_mipi_isp610_20261021_195907", 1280, 720, 30, 0, 0, &ov13850_mipi_isp_cfg},
 +	{"ov13850_mipi", "ov13850_mipi_isp610_20261021_195907", 1280, 720, 60, 0, 0, &ov13850_mipi_isp_cfg},
- #endif
- 
++#endif
++
  #ifdef SENSOR_GC2083
+ 	{"gc2083_mipi",  "gc2083_mipi_default_ini_isp610", 1920, 1080, 15, 0, 0, &gc2083_mipi_isp_cfg},
+ #endif
 diff --git a/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_cfg/tina.mk b/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_cfg/tina.mk
+old mode 100755
+new mode 100644
+index 16944d2..b638143
 --- a/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_cfg/tina.mk
 +++ b/platform/allwinner/vision/libAWIspApi/isp_mpp/isp_v861/libisp/isp_cfg/tina.mk
-@@ -66,6 +66,10 @@
+@@ -66,6 +66,10 @@ ifeq ($(findstring gc0406,$(SENSOR_NAME)), gc0406)
      LOCAL_CFLAGS += -DSENSOR_GC0406=1
      LOCAL_CXXFLAGS += -DSENSOR_GC0406=1
  endif

@@ -1,0 +1,4 @@
+test/uvc/camera.o
+test/uvc/f2-uvc
+test/windows/*.exe
+*.mkv
